@@ -1,0 +1,15 @@
+{
+  "name": "local-html-preview",
+  "displayName": "Local HTML Preview",
+  "description": "Render and interact with any local HTML file and its relative assets (CSS, JS, images, and audio/video with HTTP Range seeking) directly in the Antigravity side pane.",
+  "version": "1.0.0",
+  "author": "RickyL-2000",
+  "homepage": "https://github.com/RickyL-2000/local-html-preview",
+  "repository": "https://github.com/RickyL-2000/local-html-preview",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Preview this local HTML file in the side pane",
+    "Open HTML Preview to browse and render local HTML pages",
+    "Render demo/index.html in the side pane"
+  ]
+}

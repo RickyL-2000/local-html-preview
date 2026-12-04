@@ -1,0 +1,56 @@
+{
+  "name": "local-html-preview",
+  "version": "1.0.0",
+  "description": "Antigravity plugin and MCP App (SEP-1865) to render any local HTML file and its relative assets (including Range-seekable audio/video) directly in the side pane.",
+  "license": "MIT",
+  "author": "RickyL-2000",
+  "homepage": "https://github.com/RickyL-2000/local-html-preview#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RickyL-2000/local-html-preview.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "local-html-preview": "./dist/server.mjs"
+  },
+  "files": [
+    "plugin.json",
+    "mcp_config.json",
+    "assets/logo.svg",
+    "bin/",
+    "dist/",
+    "rules/",
+    "skills/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo:audio": "node scripts/generate-demo-audio.mjs",
+    "test": "node test/smoke.test.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "agy-plugin",
+    "mcp",
+    "mcp-app",
+    "mcp-apps",
+    "sep-1865",
+    "html-preview",
+    "local-html"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

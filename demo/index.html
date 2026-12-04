@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local HTML Preview — Interactive Demo Report</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Local HTML Preview · Interactive Demo Report</h1>
+      <p class="sub">Rendered directly inside the Antigravity side pane with relative CSS, interactive JS, and HTTP Range-seekable local WAV audio.</p>
+      <span class="badge-ok">✓ Relative style.css &amp; local assets loaded over loopback</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>1. Synced A/B Audio Comparison (HTTP 206 Range Seeking)</h2>
+      <p class="sub">Switch between local <code>.wav</code> files while preserving playback position, or scrub the timeline freely.</p>
+      <div class="btn-row">
+        <button id="btn-a" type="button" aria-pressed="true">Variant A · Warm Chord (assets/warm_chord.wav)</button>
+        <button id="btn-b" type="button" aria-pressed="false">Variant B · Bright Arpeggio (assets/bright_arp.wav)</button>
+      </div>
+      <audio id="player" controls preload="metadata" src="assets/warm_chord.wav"></audio>
+    </section>
+
+    <section class="card">
+      <h2>2. Interactive Benchmark Breakdown</h2>
+      <div class="btn-row">
+        <button type="button" class="metric-btn" data-metric="throughput" aria-pressed="true">Throughput (req/s)</button>
+        <button type="button" class="metric-btn" data-metric="p95" aria-pressed="false">Latency P95 (ms)</button>
+      </div>
+      <div id="bars" class="bars"></div>
+    </section>
+  </main>
+
+  <script>
+    const tracks = {
+      a: "assets/warm_chord.wav",
+      b: "assets/bright_arp.wav",
+    };
+    const player = document.getElementById("player");
+    const btnA = document.getElementById("btn-a");
+    const btnB = document.getElementById("btn-b");
+    let current = "a";
+
+    function switchTrack(next) {
+      if (current === next) {
+        player.play().catch(() => {});
+        return;
+      }
+      const pos = player.ended ? 0 : player.currentTime;
+      current = next;
+      btnA.setAttribute("aria-pressed", String(next === "a"));
+      btnB.setAttribute("aria-pressed", String(next === "b"));
+      player.src = tracks[next];
+      player.addEventListener("loadedmetadata", () => {
+        if (pos > 0) player.currentTime = Math.min(pos, Math.max(0, player.duration - 0.01));
+        player.play().catch(() => {});
+      }, { once: true });
+    }
+
+    btnA.addEventListener("click", () => switchTrack("a"));
+    btnB.addEventListener("click", () => switchTrack("b"));
+
+    const benchmarks = {
+      throughput: {
+        max: 1600,
+        unit: " req/s",
+        rows: [
+          ["Baseline v1", 820],
+          ["Batched v2", 1240],
+          ["Streaming v3", 1510],
+        ],
+      },
+      p95: {
+        max: 90,
+        unit: " ms",
+        rows: [
+          ["Baseline v1", 78],
+          ["Batched v2", 44],
+          ["Streaming v3", 23],
+        ],
+      },
+    };
+
+    const barsEl = document.getElementById("bars");
+    function renderBars(key) {
+      const cfg = benchmarks[key];
+      barsEl.innerHTML = "";
+      for (const [label, val] of cfg.rows) {
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        const pct = Math.round((val / cfg.max) * 100);
+        row.innerHTML =
+          `<span>${label}</span>` +
+          `<div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>` +
+          `<span class="mono">${val}${cfg.unit}</span>`;
+        barsEl.appendChild(row);
+      }
+    }
+
+    document.querySelectorAll(".metric-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".metric-btn").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b === btn)),
+        );
+        renderBars(btn.dataset.metric);
+      });
+    });
+
+    renderBars("throughput");
+  </script>
+</body>
+</html>
