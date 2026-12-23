@@ -2,22 +2,31 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-Render and interact with **any local `.html` file and its relative assets** (CSS, JS, images, JSON, and Range-seekable WAV/FLAC/MP4 media) directly inside the **Google Antigravity** side pane.
+Render and interact with **any local `.html` file and its relative assets** (CSS, JS, images, JSON, and Range-seekable WAV/FLAC/WebM/MP4 media) directly inside the **Google Antigravity** side pane.
 
-![Local HTML Preview Demo](./assets/demo.gif)
+![Antigravity v2.43 Native HTML Preview vs Local HTML Preview Plugin](./assets/comparison-v2.43.png)
 
 ---
 
-## Why?
+## Why? (Origin & Antigravity v2.43+ Update)
 
-In Google Antigravity Desktop:
-- Clicking a workspace `file:///.../index.html` link opens **raw HTML source code** in the editor rather than rendering the page.
-- Built-in **HTML Artifacts** run inside an isolated sandboxed iframe (`default-src 'none'`), so multi-file HTML bundles with relative assets (`./style.css`, `./data.json`, `assets/*.wav`) cannot load without Base64-inlining everything.
+`local-html-preview` was originally built before Google Antigravity supported previewing workspace `.html` files — back when clicking any local `file:///.../index.html` link only opened raw HTML source code, and built-in HTML Artifacts ran in a strict `default-src 'none'` sandbox.
 
-**`local-html-preview`** bridges that gap as a lightweight, zero-config **Antigravity Plugin** powered by **MCP Apps (SEP-1865)**:
-1. **Automatic Agent Rendering**: Ships with an Antigravity rule & skill so whenever your agent generates an HTML report, visualization, or media comparison page, it calls `preview_html` and pops the rendered view straight into the right-hand side pane.
+In **Antigravity v2.43.0 (Dec 2026)**, Google added a welcome native **Preview / Raw** toggle for **self-contained single-file `.html` and `.svg`** files. For quick standalone pages, native preview is now the simplest choice. However, because the native viewer runs inside an isolated offline sandbox without a local HTTP origin or media Range streaming, **multi-file local HTML bundles still break** — relative stylesheets, `fetch('./data.json')`, local images, `../shared/` assets, and `<audio>` / `<video>` players all fail to load.
+
+| Capability | Antigravity v2.43+ Native Preview | `local-html-preview` Plugin |
+| :--- | :---: | :---: |
+| Self-contained single-file HTML / SVG | ✅ Recommended | ✅ Supported |
+| Relative `./style.css`, `./app.js`, `fetch('./data.json')` | ❌ Blocked in offline sandbox | ✅ Real `127.0.0.1` loopback HTTP |
+| Local images & parent-dir assets (`../shared/...`) | ❌ Blocked | ✅ Supported (`rootDir` / toolbar `↑`) |
+| Local WAV / FLAC / WebM / MP4 with seeking | ❌ `MEDIA_ERR 4` / no Range support | ✅ Full HTTP `206 Partial Content` Range |
+| Agent-pushed side-pane updates & folder browser | ❌ Manual click only | ✅ `preview_html` tool + `☰ Files` + `↗` browser |
+
+**`local-html-preview`** fills that gap as a lightweight, zero-config **Antigravity Plugin** powered by **MCP Apps (SEP-1865)**:
+
+1. **Smart Agent Rendering**: Ships with an Antigravity rule & skill so whenever your agent generates a multi-file HTML report, visualization, or audio/video comparison page, it calls `preview_html` and renders it directly in the right-hand side pane (while letting simple single-file pages use native preview).
 2. **Open Any HTML Anytime**: Launch **HTML Preview** from the side pane `+` menu or left sidebar, paste any local path (`/path/to/page.html`, `~/...`, `file://...`, or a directory containing `index.html`), pick from recent history, or browse folders visually.
-3. **Relative Assets & Media Scrubbing Out of the Box**: Runs an on-demand loopback (`127.0.0.1`) static file server with **HTTP `206 Partial Content` Range** support — large WAV/FLAC/MP4 files seek instantly without rewriting your HTML.
+3. **Relative Assets & Media Scrubbing Out of the Box**: Runs an on-demand loopback (`127.0.0.1`) static file server with **HTTP `206 Partial Content` Range** support — large WAV/FLAC/WebM/MP4 files seek instantly without Base64-inlining or rewriting your HTML.
 4. **Native Antigravity Toolbar**:
    - `☰ Files` — Recent history + local folder browser
    - `↻` — Instant cache-busting reload
@@ -59,7 +68,14 @@ agy plugin install ./local-html-preview
 2. Ask the agent in chat:
    > *"Preview `~/.gemini/config/plugins/local-html-preview/demo/index.html` in the side pane"*
 
-You will see the interactive benchmark + synced A/B WAV audio comparison demo rendered live in the side pane.
+You will see the interactive benchmark + synced A/B WAV audio comparison demo rendered live in the side pane:
+
+![Local HTML Preview Demo](./assets/demo.gif)
+
+### Tips & Caveats
+
+- **Keep multi-file / media pages in your workspace**: Avoid placing media-backed HTML bundles under `~/.gemini/antigravity/brain/<conv-id>/`, as Antigravity intercepts files there with its sandboxed Artifact Viewer.
+- **Preferred local media codecs**: Antigravity embeds open-source Chromium (without proprietary codecs), so **RIFF PCM16 WAV / FLAC / Opus** for audio and **WebM (VP8/VP9)** for video play most reliably.
 
 ---
 

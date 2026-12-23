@@ -2,22 +2,31 @@
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-在 **Google Antigravity** 右侧边栏中直接渲染并交互式预览**任意本地 `.html` 页面及其相对路径静态资源**（CSS、JS、图片、JSON，以及支持进度条拖动的 WAV/FLAC/MP4 音视频）。
+在 **Google Antigravity** 右侧边栏中直接渲染并交互式预览**任意本地 `.html` 页面及其相对路径静态资源**（CSS、JS、图片、JSON，以及支持进度条拖动的 WAV/FLAC/WebM/MP4 音视频）。
 
-![Local HTML Preview Demo](./assets/demo.gif)
+![Antigravity v2.43 原生预览与 Local HTML Preview 插件实测对比](./assets/comparison-v2.43.png)
 
 ---
 
-## 解决什么痛点？
+## 为什么做这个插件？（背景 & Antigravity v2.43+ 更新说明）
 
-在 Antigravity 桌面端里：
-- 点击工作区里的 `file:///.../index.html` 链接，右侧默认打开的是**代码编辑器（HTML 源码）**，不会渲染成网页；
-- 内置的 **HTML Artifact** 运行在严格隔离的沙箱（`default-src 'none'`）中，无法直接加载本地相对路径静态资源（如 `./style.css`、`./data.json`、`assets/*.wav`），遇到几十 MB 的音视频评测包也没法全部转成 Base64 塞进单文件。
+`local-html-preview` 最初诞生于 Google Antigravity 尚未支持工作区 `.html` 预览之前——当时点击任何本地 `file:///.../index.html` 链接默认只打开源码，而内置 HTML Artifact 又运行在严格的 `default-src 'none'` 沙箱中。
 
-**`local-html-preview`** 基于 **MCP Apps (SEP-1865)** 标准，把本地预览打包成一个即装即用的轻量插件：
-1. **Agent 自动弹出渲染**：内置规则（`rules/AGENTS.md`）与技能（`SKILL.md`），以后 Agent 生成评测报告、可视化图表、音视频对比网页时，会自动调用 `preview_html` 直接在右侧边栏渲染；
+在 **Antigravity v2.43.0（2026 年 12 月）** 中，官方终于为**单文件自包含 `.html` / `.svg`** 加入了原生 **Preview / Raw** 切换，轻量单页直接用原生已经非常方便。但出于安全隔离，原生预览运行在无本地 HTTP 基地址、无流式寻址的离线沙箱里，**本地多文件 HTML 报告依然会失效**——相对路径 CSS、JS、`fetch('./data.json')`、本地图片、`../shared/` 跨目录资源以及 `<audio>` / `<video>` 音视频都无法加载。
+
+| 能力 / 场景 | Antigravity v2.43+ 原生预览 | `local-html-preview` 插件 |
+| :--- | :---: | :---: |
+| 单文件自包含 HTML / SVG | ✅ 推荐直接用原生 | ✅ 支持 |
+| 相对路径 `./style.css`、`./app.js`、`fetch('./data.json')` | ❌ 离线沙箱拦截 | ✅ 真实 `127.0.0.1` 回环 HTTP 服务 |
+| 本地图片与跨目录共享资源（`../shared/...`） | ❌ 拦截 | ✅ 支持（`rootDir` / 工具栏 `↑` 一键扩大） |
+| 本地 WAV / FLAC / WebM / MP4 音视频与进度拖动 | ❌ `MEDIA_ERR 4` / 无 Range 流 | ✅ 完整 HTTP `206 Partial Content` Range |
+| Agent 主动推送侧边栏刷新 & 任意目录浏览 | ❌ 需手动点击工作区文件 | ✅ `preview_html` 工具 + `☰ Files` + `↗` 系统浏览器 |
+
+**`local-html-preview`** 基于 **MCP Apps (SEP-1865)** 标准，精准补齐原生离线沙箱的边界：
+
+1. **与原生互补的智能渲染**：内置规则（`rules/AGENTS.md`）与技能（`SKILL.md`），当 Agent 生成含本地相对资源或音视频对比的多文件报告时，自动调用 `preview_html` 在右侧边栏渲染；纯单文件小页面则交给原生预览，不抢焦点；
 2. **随时手动打开任意目录的 HTML**：点击右侧边栏顶部 `+` 号菜单（或左侧边栏入口）打开 **HTML Preview**，粘贴任意路径（`/path/to/page.html`、`~/...`、`file://...` 或含 `index.html` 的目录），或直接在内置文件夹浏览器里点选；
-3. **原生支持相对资源与音视频进度拖动**：内置按需挂载的 `127.0.0.1` loopback HTTP 服务，完整支持 **HTTP `206 Partial Content` Range** 请求，无需修改原有 HTML；
+3. **原生支持相对资源与音视频进度拖动**：内置按需挂载的 `127.0.0.1` loopback HTTP 服务，完整支持 **HTTP `206 Partial Content` Range** 请求，无需修改原有 HTML 或把几十 MB 媒体塞进 Base64；
 4. **贴合 Antigravity 的紧凑工具栏**：
    - `☰ Files`：最近打开历史 + 本地目录浏览
    - `↻`：无缓存强制刷新
@@ -57,7 +66,14 @@ agy plugin install ./local-html-preview
 2. 直接在对话里对 Agent 说：
    > 「帮我在侧边栏预览 `~/.gemini/config/plugins/local-html-preview/demo/index.html`」
 
-即可看到包含相对 CSS、交互式柱状图与双音轨同步切换（HTTP 206 Range）的演示页面。
+即可看到包含相对 CSS、交互式柱状图与双音轨同步切换（HTTP 206 Range）的演示页面：
+
+![Local HTML Preview Demo](./assets/demo.gif)
+
+### 实用避坑提示
+
+- **多文件 / 音视频页面请放在工作区**：不要放到 `~/.gemini/antigravity/brain/<conv-id>/`，该目录会被 Antigravity 原生 Artifact 沙箱优先接管导致音视频无法加载。
+- **推荐媒体编码格式**：Antigravity 内置开源 Chromium（不含专有解码器），本地音频推荐 **RIFF PCM16 WAV / FLAC / Opus**，视频推荐 **WebM (VP8/VP9)** 最稳。
 
 ---
 
